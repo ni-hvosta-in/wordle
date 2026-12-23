@@ -5,6 +5,7 @@ import nihvostain.wordle_backend.TestcontainersConfiguration;
 import nihvostain.wordle_backend.auth.user.UserRepository;
 import nihvostain.wordle_backend.game.common.util.LetterStatus;
 import nihvostain.wordle_backend.game.common.util.Level;
+import nihvostain.wordle_backend.game.personal.dto.ClueDTO;
 import nihvostain.wordle_backend.game.personal.dto.ProfileInfo;
 import nihvostain.wordle_backend.game.personal.entity.Game;
 import nihvostain.wordle_backend.game.personal.model.GameStatus;
@@ -23,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -156,5 +158,34 @@ abstract class AbstractPersonalGameIntegrationTest {
                 .getResponse();
     }
 
+    protected MockHttpServletResponse clueResponse(String token, Level level) throws Exception {
+        return mockMvc.perform(get("/game/personal/clue")
+                        .header("Authorization", "Bearer " + token)
+                        .param("level", level.name()))
+                .andReturn()
+                .getResponse();
+    }
 
+    protected ClueDTO clue(String token, Level level) throws Exception {
+        MockHttpServletResponse response = clueResponse(token, level);
+        assertEquals(200, response.getStatus(), "clue request failed: " + response.getContentAsString());
+        String body = response.getContentAsString();
+        return new ClueDTO(JsonPath.read(body, "$.index"), JsonPath.<String>read(body, "$.letter").charAt(0));
+    }
+
+    protected List<ClueDTO> clues(String token, Level level) throws Exception {
+        String body = mockMvc.perform(get("/game/personal/clues")
+                        .header("Authorization", "Bearer " + token)
+                        .param("level", level.name()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        List<Integer> indexes = JsonPath.read(body, "$[*].index");
+        List<String> letters = JsonPath.read(body, "$[*].letter");
+        return IntStream.range(0, indexes.size())
+                .mapToObj(i -> new ClueDTO(indexes.get(i), letters.get(i).charAt(0)))
+                .toList();
+    }
 }
