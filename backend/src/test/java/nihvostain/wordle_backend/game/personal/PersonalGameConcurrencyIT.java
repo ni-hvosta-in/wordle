@@ -1,11 +1,13 @@
 package nihvostain.wordle_backend.game.personal;
 
 import nihvostain.wordle_backend.game.common.util.Level;
+import nihvostain.wordle_backend.game.personal.dto.ClueDTO;
 import nihvostain.wordle_backend.game.personal.model.GameStatus;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -28,15 +30,14 @@ class PersonalGameConcurrencyIT extends AbstractPersonalGameIntegrationTest {
         check(token, DUMMY_WORD, level);
 
         Long userId = userId(tu.login());
-        String target = singleGame(userId, level).getTargetWord();
-        if (target.equals(DUMMY_WORD)) {
+        if (singleGame(userId, level).getStatus() == GameStatus.WON) {
             // the first game is already won, the next check starts a new one
             check(token, DUMMY_WORD, level);
-            target = singleGame(userId, level, GameStatus.IN_PROGRESS).getTargetWord();
         }
+        String target = singleGame(userId, level, GameStatus.IN_PROGRESS).getTargetWord();
         int coinsBefore = coins(userId);
 
-        List<Integer> statuses = checkConcurrently(token, target, level);
+        List<Integer> statuses = runConcurrently(() -> checkResponse(token, target, level).getStatus());
 
         assertTrue(statuses.stream().allMatch(s -> s == 200 || s == 409),
                 "only 200 or 409 expected, got " + statuses);
@@ -45,7 +46,32 @@ class PersonalGameConcurrencyIT extends AbstractPersonalGameIntegrationTest {
         singleGame(userId, level, GameStatus.WON);
     }
 
-    private List<Integer> checkConcurrently(String token, String attempt, Level level) throws Exception {
+    @Test
+    void shouldNotFailWithServerError_whenCluesAreTakenConcurrently() throws Exception {
+        TestUser user = registerAndLogin();
+        String token = user.token();
+        Level level = Level.A1;
+
+        check(token, DUMMY_WORD, level);
+        if (singleGame(userId(user.login()), level).getStatus() == GameStatus.WON) {
+            check(token, DUMMY_WORD, level);
+        }
+
+        List<Integer> statuses = runConcurrently(() -> clueResponse(token, level).getStatus());
+
+        // 400 is possible when other requests have already revealed every letter
+        assertTrue(statuses.stream().allMatch(s -> s == 200 || s == 409 || s == 400),
+                "only 200, 409 or 400 expected, got " + statuses);
+
+        List<ClueDTO> taken = clues(token, level);
+        long succeeded = statuses.stream().filter(s -> s == 200).count();
+        assertTrue(succeeded > 0, "at least one request must succeed, got " + statuses);
+        assertEquals(succeeded, taken.size(), "every successful request must save exactly one clue");
+        assertEquals(taken.size(), taken.stream().map(ClueDTO::index).distinct().count(),
+                "same position revealed twice: " + taken);
+    }
+
+    private List<Integer> runConcurrently(Callable<Integer> request) throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(NUM_THREADS);
         try {
             CountDownLatch ready = new CountDownLatch(NUM_THREADS);
@@ -56,7 +82,7 @@ class PersonalGameConcurrencyIT extends AbstractPersonalGameIntegrationTest {
                 futures.add(executor.submit(() -> {
                     ready.countDown();
                     start.await();
-                    return checkResponse(token, attempt, level).getStatus();
+                    return request.call();
                 }));
             }
 

@@ -51,6 +51,11 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse("Request conflicts with another one in progress, please retry"));
     }
 
+    @ExceptionHandler(ClueNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleClueNotAllowedException(ClueNotAllowedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(ex.getMessage()));
+    }
+
     @ExceptionHandler(NoActiveGameException.class)
     public ResponseEntity<ErrorResponse> handleNoActiveGameException(NoActiveGameException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(ex.getMessage()));

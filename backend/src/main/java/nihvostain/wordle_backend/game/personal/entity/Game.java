@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import nihvostain.wordle_backend.auth.user.User;
 import nihvostain.wordle_backend.game.common.util.Level;
+import nihvostain.wordle_backend.game.personal.exception.ClueNotAllowedException;
 import nihvostain.wordle_backend.game.personal.model.GameStatus;
 import nihvostain.wordle_backend.game.personal.model.Mode;
 
@@ -55,6 +56,12 @@ public class Game {
         this.level = level;
         this.status = status;
         this.startedAt = LocalDateTime.now();
+    }
+
+    public void ensureCluesAllowed() {
+        if (mode != Mode.PERSONAL) {
+            throw new ClueNotAllowedException("Clues are not available in %s mode".formatted(mode));
+        }
     }
 
 }

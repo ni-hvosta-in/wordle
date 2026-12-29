@@ -9,6 +9,7 @@ import nihvostain.wordle_backend.game.personal.exception.NoActiveGameException;
 import nihvostain.wordle_backend.game.personal.exception.NoClueException;
 import nihvostain.wordle_backend.game.personal.model.Attempt;
 import nihvostain.wordle_backend.game.personal.repository.ClueRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,8 @@ import java.util.Set;
 
 @Service
 public class ClueService {
+
+    private static final String CLUE_POSITION_CONSTRAINT = "uk_clue_game_position";
 
     private final GameService gameService;
     private final ClueRepository clueRepository;
@@ -35,6 +38,7 @@ public class ClueService {
 
         Game game = gameService.findActiveGame(userId, level)
                 .orElseThrow(() -> new NoActiveGameException("No active game on level %s".formatted(level)));
+        game.ensureCluesAllowed();
 
         String target = game.getTargetWord();
 
@@ -49,7 +53,11 @@ public class ClueService {
         clue.setPosition(position);
         clue.setGame(game);
         clue.setCreatedAt(LocalDateTime.now());
-        clueRepository.save(clue);
+        try {
+            clueRepository.saveAndFlush(clue);
+        } catch (DataIntegrityViolationException e) {
+            throw GameService.concurrentUpdateOrRethrow(e, CLUE_POSITION_CONSTRAINT, "Clue is being taken by another request");
+        }
 
         return new ClueDTO(position, target.charAt(position));
     }
