@@ -1,6 +1,6 @@
 package nihvostain.wordle_backend.game.personal.dto;
 
-public record Clue(
+public record ClueDTO(
         int index,
         char letter
 ) {}

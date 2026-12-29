@@ -99,9 +99,9 @@ public class GameService {
 
     }
 
-    private static RuntimeException concurrentUpdateOrRethrow(DataIntegrityViolationException e,
-                                                              String expectedConstraint,
-                                                              String message) {
+    static RuntimeException concurrentUpdateOrRethrow(DataIntegrityViolationException e,
+                                                      String expectedConstraint,
+                                                      String message) {
         if (e.getCause() instanceof ConstraintViolationException cve
                 && expectedConstraint.equals(cve.getConstraintName())) {
             return new ConcurrentGameUpdateException(message, e);

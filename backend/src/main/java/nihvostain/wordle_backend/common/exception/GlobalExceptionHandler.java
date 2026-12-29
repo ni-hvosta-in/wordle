@@ -2,12 +2,7 @@ package nihvostain.wordle_backend.common.exception;
 
 import nihvostain.wordle_backend.auth.exceptions.AuthException;
 import nihvostain.wordle_backend.game.common.exception.NonExistentWordException;
-import nihvostain.wordle_backend.game.personal.exception.ConcurrentGameUpdateException;
-import nihvostain.wordle_backend.game.personal.exception.FinishedGameNotFoundException;
-import nihvostain.wordle_backend.game.personal.exception.GameInProgressException;
-import nihvostain.wordle_backend.game.personal.exception.NoClueException;
-import nihvostain.wordle_backend.game.personal.exception.UserIndexOutOfBoundsException;
-import nihvostain.wordle_backend.game.personal.exception.UserProfileNotFoundException;
+import nihvostain.wordle_backend.game.personal.exception.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -54,5 +49,15 @@ public class GlobalExceptionHandler {
         log.warn("Concurrent modification rejected: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse("Request conflicts with another one in progress, please retry"));
+    }
+
+    @ExceptionHandler(ClueNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleClueNotAllowedException(ClueNotAllowedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(NoActiveGameException.class)
+    public ResponseEntity<ErrorResponse> handleNoActiveGameException(NoActiveGameException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(ex.getMessage()));
     }
 }

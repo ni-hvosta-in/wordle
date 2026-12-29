@@ -7,11 +7,11 @@ import nihvostain.wordle_backend.game.common.util.Level;
 import nihvostain.wordle_backend.game.common.dto.GameRequest;
 import nihvostain.wordle_backend.game.common.dto.GameResponse;
 import nihvostain.wordle_backend.game.common.services.GameStrategyService;
-import nihvostain.wordle_backend.game.personal.dto.Clue;
+import nihvostain.wordle_backend.game.personal.dto.ClueDTO;
 import nihvostain.wordle_backend.game.personal.dto.ProfileInfo;
 import nihvostain.wordle_backend.game.personal.dto.UserAttempts;
 import nihvostain.wordle_backend.game.personal.services.GameService;
-import nihvostain.wordle_backend.game.personal.services.PersonalService;
+import nihvostain.wordle_backend.game.personal.services.ClueService;
 import nihvostain.wordle_backend.game.personal.services.UserProfileService;
 import nihvostain.wordle_backend.game.common.services.WordService;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,18 +30,18 @@ public class PersonalGameController {
     private final GameStrategyService gameStrategyService;
     private final GameService gameService;
     private final UserProfileService userProfileService;
-    private final PersonalService personalService;
+    private final ClueService clueService;
 
     PersonalGameController(WordService wordService,
                            GameStrategyService gameStrategyService,
                            UserProfileService userProfileService,
                            GameService gameService,
-                           PersonalService personalService) {
+                           ClueService clueService) {
 
         this.gameStrategyService = gameStrategyService;
         this.gameService = gameService;
         this.userProfileService = userProfileService;
-        this.personalService = personalService;
+        this.clueService = clueService;
     }
 
     @PostMapping("/check")
@@ -80,17 +80,17 @@ public class PersonalGameController {
 
 
     @GetMapping("/clue")
-    public ResponseEntity<Clue> getClue(Level level, HttpServletRequest request){
+    public ResponseEntity<ClueDTO> getClue(Level level, HttpServletRequest request){
         Long userID = getUserID(request);
 
-        return ResponseEntity.ok(personalService.getClueByLevel(userID, level));
+        return ResponseEntity.ok(clueService.getClueByLevel(userID, level));
     }
 
     @GetMapping("/clues")
-    public ResponseEntity<List<Clue>> getClues(Level level, HttpServletRequest request){
+    public ResponseEntity<List<ClueDTO>> getClues(Level level, HttpServletRequest request){
         Long userID = getUserID(request);
 
-        return ResponseEntity.ok(personalService.getCluesByLevel(userID, level));
+        return ResponseEntity.ok(clueService.getCluesByLevel(userID, level));
     }
 
 
