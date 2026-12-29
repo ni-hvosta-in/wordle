@@ -1,6 +1,7 @@
 package nihvostain.wordle_backend.game.common.services;
 
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import nihvostain.wordle_backend.game.common.util.Level;
 import nihvostain.wordle_backend.game.personal.exception.UserIndexOutOfBoundsException;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.*;
 
+@Slf4j
 @Service
 public class WordService {
 
@@ -25,7 +27,7 @@ public class WordService {
     void init() throws FileNotFoundException {
         for (Level level: Level.values()){
             loadWords(level);
-            System.out.printf("load %s level\n", level);
+            log.info("Loaded words for level {}", level);
         }
     }
 
